@@ -1,47 +1,46 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import useStore from "../store/useStore";
 
 function Journal() {
-  const { journals, addJournal, trades } = useStore();
+  const { journals, addJournal, fetchJournals } = useStore();
   const [showForm, setShowForm] = useState(false);
   const [dateFilter, setDateFilter] = useState("today");
+  const [error, setError] = useState(null);
   const selectedDate = new Date().toISOString().split("T")[0];
   const [formData, setFormData] = useState({
     content: "",
     mood: "neutral",
   });
 
-  const currentUser = localStorage.getItem("trading-user");
-
-  const calculateDayPnL = (date) => {
-    const dayTrades = trades.filter((trade) => {
-      const tradeDate = new Date(trade.created_at).toISOString().split("T")[0];
-      return tradeDate === date;
-    });
-
-    return dayTrades.reduce((total, trade) => {
-      if (trade.outcome === "win") {
-        return total + (trade.amount || 0);
-      } else if (trade.outcome === "loss") {
-        return total - (trade.amount || 0);
-      }
-      return total;
-    }, 0);
-  };
+  useEffect(() => {
+    const loadJournals = async () => {
+      console.log("Fetching journals...");
+      await fetchJournals();
+    };
+    loadJournals();
+  }, [fetchJournals]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const dayPnL = calculateDayPnL(selectedDate);
+    const user = localStorage.getItem("trading-user");
+    if (!user) {
+      setError("Please log in again");
+      return;
+    }
+
     addJournal({
-      ...formData,
+      username: user,
       date: selectedDate,
-      pnl: dayPnL,
+      content: formData.content,
+      mood: formData.mood,
     });
+
     setFormData({ content: "", mood: "neutral" });
     setShowForm(false);
   };
 
   const getFilteredJournals = () => {
+    console.log("All journals:", journals);
     const currentUser = localStorage.getItem("trading-user");
     let targetDate = selectedDate;
 
@@ -54,23 +53,28 @@ function Journal() {
       weekAgo.setDate(weekAgo.getDate() - 7);
       return journals.filter((journal) => {
         const journalDate = new Date(journal.date);
-        return journalDate >= weekAgo && journal.user === currentUser;
+        return journalDate >= weekAgo && journal.username === currentUser;
       });
     } else if (dateFilter === "month") {
       const monthAgo = new Date();
       monthAgo.setMonth(monthAgo.getMonth() - 1);
       return journals.filter((journal) => {
         const journalDate = new Date(journal.date);
-        return journalDate >= monthAgo && journal.user === currentUser;
+        return journalDate >= monthAgo && journal.username === currentUser;
       });
     }
 
     return journals.filter(
-      (journal) => journal.date === targetDate && journal.user === currentUser
+      (journal) =>
+        journal.date === targetDate && journal.username === currentUser
     );
   };
 
   const filteredJournals = getFilteredJournals();
+
+  if (error) {
+    return <div className="card error-card">{error}</div>;
+  }
 
   return (
     <div>
@@ -142,14 +146,6 @@ function Journal() {
                   <option value="terrible">😡 Terrible</option>
                 </select>
               </div>
-              <div className="pnl-info">
-                <p>
-                  <strong>P&L for today:</strong> $
-                  {calculateDayPnL(selectedDate).toFixed(2)}
-                  <br />
-                  <small>Calculated from your trades</small>
-                </p>
-              </div>
               <div className="modal-actions">
                 <button
                   type="button"
@@ -183,53 +179,45 @@ function Journal() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  marginBottom: "1.5rem",
+                  marginBottom: "0.75rem", // reduced from 1.5rem
                 }}
               >
                 <h4
-                  style={{ margin: 0, fontSize: "1.2rem", fontWeight: "700" }}
+                  style={{
+                    margin: 0,
+                    fontSize: "1rem", // reduced from 1.2rem
+                    fontWeight: "600", // reduced from 700
+                  }}
                 >
                   {new Date(journal.date).toLocaleDateString("en-US", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
+                    weekday: "short", // changed from "long"
+                    month: "short", // changed from "long"
+                    day: "numeric", // removed year
                   })}
                 </h4>
-                <div
-                  style={{ display: "flex", gap: "1rem", alignItems: "center" }}
-                >
-                  <div className="mood-indicator">
-                    <span>
-                      {journal.mood === "great"
-                        ? "😄"
-                        : journal.mood === "good"
-                        ? "😊"
-                        : journal.mood === "neutral"
-                        ? "😐"
-                        : journal.mood === "bad"
-                        ? "😞"
-                        : "😡"}
-                    </span>
-                    <span style={{ textTransform: "capitalize" }}>
-                      {journal.mood}
-                    </span>
-                  </div>
-                  <span
-                    className={`pnl-badge ${
-                      journal.pnl >= 0 ? "pnl-positive" : "pnl-negative"
-                    }`}
-                  >
-                    {journal.pnl >= 0 ? "+" : ""}${journal.pnl}
+                <div className="mood-indicator">
+                  <span>
+                    {journal.mood === "great"
+                      ? "😄"
+                      : journal.mood === "good"
+                      ? "😊"
+                      : journal.mood === "neutral"
+                      ? "😐"
+                      : journal.mood === "bad"
+                      ? "😞"
+                      : "😡"}
+                  </span>
+                  <span style={{ textTransform: "capitalize" }}>
+                    {journal.mood}
                   </span>
                 </div>
               </div>
               <div
                 style={{
                   whiteSpace: "pre-wrap",
-                  lineHeight: "1.7",
-                  fontSize: "1rem",
-                  marginBottom: "1.5rem",
+                  lineHeight: "1.5", // reduced from 1.7
+                  fontSize: "0.95rem", // reduced from 1rem
+                  marginBottom: "0.75rem", // reduced from 1.5rem
                 }}
               >
                 {journal.content}
@@ -239,12 +227,18 @@ function Journal() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  fontSize: "0.85rem",
-                  color: "rgba(255,255,255,0.7)",
+                  fontSize: "0.8rem", // reduced from 0.85rem
+                  color: "rgba(255,255,255,0.6)", // slightly more transparent
                 }}
               >
-                <span>By {journal.user}</span>
-                <span>{new Date(journal.created_at).toLocaleString()}</span>
+                <span>By {journal.username}</span>
+                <span>
+                  {new Date(journal.created_at).toLocaleString("en-US", {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </span>
               </div>
             </div>
           ))

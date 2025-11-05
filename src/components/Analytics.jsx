@@ -102,8 +102,8 @@ function Analytics({ trades, strategies }) {
       <div
         style={{
           display: "flex",
-          gap: "1rem",
-          marginBottom: "1rem",
+          gap: "0.5rem", // reduced from 1rem
+          marginBottom: "0.5rem", // reduced from 1rem
           flexWrap: "wrap",
           alignItems: "flex-end",
         }}
@@ -147,30 +147,32 @@ function Analytics({ trades, strategies }) {
         <div
           style={{
             display: "flex",
-            gap: "1rem",
-            marginBottom: "1rem",
+            gap: "0.5rem", // reduced from 1rem
+            marginBottom: "0.5rem", // reduced from 1rem
             flexWrap: "wrap",
             alignItems: "flex-end",
           }}
         >
-          <div className="form-group">
-            <label>Start Date:</label>
+          <div className="form-group" style={{ maxWidth: "120px" }}>
+            <label>Start:</label>
             <input
               type="date"
               value={filters.startDate}
               onChange={(e) =>
                 setFilters({ ...filters, startDate: e.target.value })
               }
+              style={{ fontSize: "0.8rem", padding: "0.3rem" }}
             />
           </div>
-          <div className="form-group">
-            <label>End Date:</label>
+          <div className="form-group" style={{ maxWidth: "120px" }}>
+            <label>End:</label>
             <input
               type="date"
               value={filters.endDate}
               onChange={(e) =>
                 setFilters({ ...filters, endDate: e.target.value })
               }
+              style={{ fontSize: "0.8rem", padding: "0.3rem" }}
             />
           </div>
         </div>

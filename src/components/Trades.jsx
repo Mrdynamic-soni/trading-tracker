@@ -51,9 +51,15 @@ function Trades({ trades, strategies, onAddTrade }) {
                 return (
                   <div key={strategy.id} className="strategy-row">
                     <div className="strategy-info">
-                      <span className="strategy-name">
-                        Strategy {index + 1}: {strategy.name}
-                      </span>
+                      <h4
+                        style={{
+                          margin: 0,
+                          marginBottom: "0.5rem",
+                          color: "#00d4aa",
+                        }}
+                      >
+                        {strategy.name}
+                      </h4>
                       <div className="strategy-stats">
                         <span className="stat-item win">W: {stats.wins}</span>
                         <span className="stat-item loss">
